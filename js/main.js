@@ -2268,15 +2268,25 @@ function setupPageantVoting() {
       const keyName = String(c.name || "").trim().toLowerCase();
       const keyFullName = String(c.fullName || "").trim().toLowerCase();
 
-      // Multi-key resilient cloud vote matching (ID, Number, Stage Name, Legal Full Name, Clean Unicode)
-      const cloud = cloudVotes[keyId] || 
-                    cloudVotes[keyNum] || 
-                    (!isNaN(parseInt(c.number, 10)) ? cloudVotes[numWithoutZero] : 0) || 
-                    cloudVotes[keyName] || 
-                    cloudVotes[cleanStr(c.name)] || 
-                    (keyFullName ? (cloudVotes[keyFullName] || cloudVotes[cleanStr(c.fullName)]) : 0) || 
-                    0;
-      const local = localVotes[keyId] || localVotes[keyNum] || 0;
+      // Multi-key resilient cloud vote matching (Primary: Unique ID, Secondary: Number, Fallback: Name)
+      let cloud = 0;
+      if (cloudVotes[keyId] !== undefined) {
+        cloud = Number(cloudVotes[keyId]) || 0;
+      } else if (cloudVotes[keyNum] !== undefined) {
+        cloud = Number(cloudVotes[keyNum]) || 0;
+      } else if (!isNaN(parseInt(c.number, 10)) && cloudVotes[numWithoutZero] !== undefined) {
+        cloud = Number(cloudVotes[numWithoutZero]) || 0;
+      } else if (keyName && cloudVotes[keyName] !== undefined) {
+        cloud = Number(cloudVotes[keyName]) || 0;
+      } else if (cloudVotes[cleanStr(c.name)] !== undefined) {
+        cloud = Number(cloudVotes[cleanStr(c.name)]) || 0;
+      } else if (keyFullName && cloudVotes[keyFullName] !== undefined) {
+        cloud = Number(cloudVotes[keyFullName]) || 0;
+      } else if (keyFullName && cloudVotes[cleanStr(c.fullName)] !== undefined) {
+        cloud = Number(cloudVotes[cleanStr(c.fullName)]) || 0;
+      }
+
+      const local = Number(localVotes[keyId] || (keyNum ? localVotes[keyNum] : 0) || 0);
       // All contestants start strictly from 0 votes
       const numericVotes = (c.baseVotes || 0) + Math.max(cloud, local);
       const liveVotes = numericVotes.toLocaleString();

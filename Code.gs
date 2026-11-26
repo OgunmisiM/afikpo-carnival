@@ -499,20 +499,35 @@ function handlePaystackWebhook(payload) {
     }
     if (!voteCount) voteCount = 1;
 
-    // Cross-resolve contestant name or ID from PageantRegistrations if missing
+    // Cross-resolve contestant name or ID from PageantRegistrations if missing (Exact cell matching to prevent cross-contamination)
     if (!contestantName || !contestantId) {
       try {
         const regSheet = getSheetByName(CONFIG.pageantRegSheet);
         if (regSheet && regSheet.getLastRow() > 1) {
           const regValues = regSheet.getDataRange().getValues();
+          const cleanStr = function(s) {
+            if (!s) return "";
+            try {
+              return String(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+            } catch (e) {
+              return String(s).replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+            }
+          };
+
           for (let r = 1; r < regValues.length; r++) {
             const row = regValues[r];
-            const rowStr = row.join(" ").toLowerCase();
-            if ((contestantId && rowStr.includes(contestantId.toLowerCase())) ||
-                (contestantNumber && rowStr.includes(contestantNumber.toLowerCase())) ||
-                (contestantName && rowStr.includes(contestantName.toLowerCase()))) {
-              if (!contestantName) contestantName = String(row[2] || row[1] || ("Contestant #" + (contestantNumber || r)));
-              if (!contestantId) contestantId = String(row[1] || ("c_" + r));
+            const rId = String(row[1] || ("c_" + r)).trim();
+            const rNum = String(row[2] || r).trim();
+            const rFull = String(row[3] || "").trim();
+            const rStage = String(row[4] || row[2] || "").trim();
+
+            const matchId = contestantId && rId.toLowerCase() === contestantId.toLowerCase();
+            const matchNum = contestantNumber && String(parseInt(rNum, 10)) === String(parseInt(contestantNumber, 10));
+            const matchName = contestantName && (cleanStr(rStage) === cleanStr(contestantName) || cleanStr(rFull) === cleanStr(contestantName));
+
+            if (matchId || matchNum || matchName) {
+              if (!contestantName) contestantName = rStage || rFull || ("Contestant #" + rNum);
+              if (!contestantId) contestantId = rId;
               break;
             }
           }
@@ -1359,37 +1374,8 @@ function getPageantVotesResponse() {
     }
   };
 
-  const voteTotals = {};
-
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    const cId = idCol !== -1 && row[idCol] !== undefined ? String(row[idCol]).trim() : String(row[1] || "").trim();
-    const cName = nameCol !== -1 && row[nameCol] !== undefined ? String(row[nameCol]).trim() : String(row[2] || "").trim();
-    
-    // Parse vote count with fallback to Amount (₦50 = 1 vote)
-    let count = countCol !== -1 && row[countCol] !== undefined ? Number(String(row[countCol]).replace(/[^0-9]/g, "")) : Number(row[3]) || 0;
-    const amount = amountCol !== -1 && row[amountCol] !== undefined ? Number(String(row[amountCol]).replace(/[^0-9.]/g, "")) : Number(row[6]) || 0;
-    if ((!count || isNaN(count) || count <= 0) && amount >= 50) {
-      count = Math.floor(amount / 50);
-    }
-    if (isNaN(count) || count <= 0) count = 1;
-
-    // Check payment status: Count ANY payment UNLESS explicitly marked failed, rejected, or refunded
-    const status = statusCol !== -1 && row[statusCol] !== undefined ? String(row[statusCol]).trim().toUpperCase() : String(row[8] || "PAID").trim().toUpperCase();
-    const isInvalid = ["FAILED", "REJECTED", "CANCELLED", "REFUNDED", "ABANDONED", "DECLINED"].includes(status);
-    if (isInvalid) continue;
-
-    if (cId) {
-      voteTotals[cId] = (voteTotals[cId] || 0) + count;
-    }
-    if (cName) {
-      voteTotals[cName.toLowerCase()] = (voteTotals[cName.toLowerCase()] || 0) + count;
-      const cClean = cleanStr(cName);
-      if (cClean) voteTotals[cClean] = (voteTotals[cClean] || 0) + count;
-    }
-  }
-
-  // Cross-reconcile with PageantRegistrations so that all identifiers (ID, Number, Stage Name, Legal Full Name) share the complete total
+  // 1. Load all registered contestants from PageantRegistrations
+  const registeredContestants = [];
   try {
     const regSheet = getSheetByName(CONFIG.pageantRegSheet);
     if (regSheet && regSheet.getLastRow() > 1) {
@@ -1421,60 +1407,135 @@ function getPageantVotesResponse() {
         const rNum = rNumCol !== -1 && row[rNumCol] ? String(row[rNumCol]).trim() : String(r).padStart(2, "0");
         const rFullName = rFullCol !== -1 && row[rFullCol] ? String(row[rFullCol]).trim() : "";
         const rStageName = rStageCol !== -1 && row[rStageCol] ? String(row[rStageCol]).trim() : "";
-        const rCleanStage = cleanStr(rStageName);
-        const rCleanFull = cleanStr(rFullName);
 
-        let contestantTotal = 0;
+        registeredContestants.push({
+          id: rId,
+          number: rNum,
+          numWithoutZero: String(parseInt(rNum, 10)),
+          stageName: rStageName,
+          fullName: rFullName,
+          cleanStage: cleanStr(rStageName),
+          cleanFull: cleanStr(rFullName),
+          totalVotes: 0
+        });
+      }
+    }
+  } catch (regErr) {
+    Logger.log("Error loading registered contestants in getPageantVotesResponse: " + regErr.toString());
+  }
 
-        for (let v = 1; v < values.length; v++) {
-          const vRow = values[v];
-          const vStatus = statusCol !== -1 && vRow[statusCol] !== undefined ? String(vRow[statusCol]).trim().toUpperCase() : String(vRow[8] || "PAID").trim().toUpperCase();
-          if (["FAILED", "REJECTED", "CANCELLED", "REFUNDED", "ABANDONED", "DECLINED"].includes(vStatus)) continue;
+  // 2. Tally each vote row EXACTLY ONCE to its matched registered contestant (Strict matching to prevent leaks)
+  const unmappedVotes = {};
 
-          const vId = idCol !== -1 && vRow[idCol] !== undefined ? String(vRow[idCol]).trim().toLowerCase() : String(vRow[1] || "").trim().toLowerCase();
-          const vName = nameCol !== -1 && vRow[nameCol] !== undefined ? String(vRow[nameCol]).trim() : String(vRow[2] || "").trim();
-          const vCleanName = cleanStr(vName);
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
 
-          let vCount = countCol !== -1 && vRow[countCol] !== undefined ? Number(String(vRow[countCol]).replace(/[^0-9]/g, "")) : Number(vRow[3]) || 0;
-          const vAmount = amountCol !== -1 && vRow[amountCol] !== undefined ? Number(String(vRow[amountCol]).replace(/[^0-9.]/g, "")) : Number(vRow[6]) || 0;
-          if ((!vCount || isNaN(vCount) || vCount <= 0) && vAmount >= 50) {
-            vCount = Math.floor(vAmount / 50);
-          }
-          if (isNaN(vCount) || vCount <= 0) vCount = 1;
+    // Check payment status: Count ANY payment UNLESS explicitly marked failed, rejected, or refunded
+    const status = statusCol !== -1 && row[statusCol] !== undefined ? String(row[statusCol]).trim().toUpperCase() : String(row[8] || "PAID").trim().toUpperCase();
+    const isInvalid = ["FAILED", "REJECTED", "CANCELLED", "REFUNDED", "ABANDONED", "DECLINED"].includes(status);
+    if (isInvalid) continue;
 
-          // Multi-factor identity matching
-          const matchId = (rId && vId === rId.toLowerCase()) || (vId === ("c_" + r).toLowerCase());
-          const matchNum = (rNum && (vId === rNum.toLowerCase() || vId === String(parseInt(rNum, 10))));
-          const matchStage = rCleanStage && vCleanName && (rCleanStage.includes(vCleanName) || vCleanName.includes(rCleanStage));
-          const matchFull = rCleanFull && vCleanName && (rCleanFull.includes(vCleanName) || vCleanName.includes(rCleanFull));
+    const vId = idCol !== -1 && row[idCol] !== undefined ? String(row[idCol]).trim() : String(row[1] || "").trim();
+    const vName = nameCol !== -1 && row[nameCol] !== undefined ? String(row[nameCol]).trim() : String(row[2] || "").trim();
+    
+    // Parse vote count with fallback to Amount (₦50 = 1 vote)
+    let count = countCol !== -1 && row[countCol] !== undefined ? Number(String(row[countCol]).replace(/[^0-9]/g, "")) : Number(row[3]) || 0;
+    const amount = amountCol !== -1 && row[amountCol] !== undefined ? Number(String(row[amountCol]).replace(/[^0-9.]/g, "")) : Number(row[6]) || 0;
+    if ((!count || isNaN(count) || count <= 0) && amount >= 50) {
+      count = Math.floor(amount / 50);
+    }
+    if (isNaN(count) || count <= 0) count = 1;
 
-          if (matchId || matchNum || matchStage || matchFull) {
-            contestantTotal += vCount;
-          }
+    const cleanVId = vId.toLowerCase();
+    const cleanVName = cleanStr(vName);
+    const vNumOnly = cleanVId.replace(/\D/g, "");
+
+    let matchedContestant = null;
+
+    if (registeredContestants.length > 0) {
+      // 1. Exact ID match (case-insensitive)
+      if (cleanVId) {
+        matchedContestant = registeredContestants.find(function(c) {
+          return c.id.toLowerCase() === cleanVId;
+        });
+      }
+
+      // 2. Exact Contestant Number match (e.g. vId is "5", "05", or "c_5")
+      if (!matchedContestant && vNumOnly) {
+        matchedContestant = registeredContestants.find(function(c) {
+          return c.numWithoutZero === String(parseInt(vNumOnly, 10));
+        });
+      }
+
+      // 3. Exact Name matching (Strict equality only — NEVER loose substring .includes())
+      if (!matchedContestant && cleanVName) {
+        // Exact stage name match
+        matchedContestant = registeredContestants.find(function(c) {
+          return c.cleanStage && c.cleanStage === cleanVName;
+        });
+
+        // Exact full name match
+        if (!matchedContestant) {
+          matchedContestant = registeredContestants.find(function(c) {
+            return c.cleanFull && c.cleanFull === cleanVName;
+          });
         }
 
-        if (contestantTotal > 0) {
-          if (rId) voteTotals[rId] = Math.max(voteTotals[rId] || 0, contestantTotal);
-          if (rNum) {
-            voteTotals[rNum] = Math.max(voteTotals[rNum] || 0, contestantTotal);
-            const numWithoutZero = String(parseInt(rNum, 10));
-            if (!isNaN(parseInt(rNum, 10))) {
-              voteTotals[numWithoutZero] = Math.max(voteTotals[numWithoutZero] || 0, contestantTotal);
-            }
-          }
-          if (rStageName) {
-            voteTotals[rStageName.toLowerCase()] = Math.max(voteTotals[rStageName.toLowerCase()] || 0, contestantTotal);
-            if (rCleanStage) voteTotals[rCleanStage] = Math.max(voteTotals[rCleanStage] || 0, contestantTotal);
-          }
-          if (rFullName) {
-            voteTotals[rFullName.toLowerCase()] = Math.max(voteTotals[rFullName.toLowerCase()] || 0, contestantTotal);
-            if (rCleanFull) voteTotals[rCleanFull] = Math.max(voteTotals[rCleanFull] || 0, contestantTotal);
+        // Contestant number in name string e.g. "Contestant #5" or "Contestant 05"
+        if (!matchedContestant) {
+          const numMatch = cleanVName.match(/contestant(\d+)/);
+          if (numMatch) {
+            const parsedN = String(parseInt(numMatch[1], 10));
+            matchedContestant = registeredContestants.find(function(c) {
+              return c.numWithoutZero === parsedN;
+            });
           }
         }
       }
     }
-  } catch (crossErr) {
-    Logger.log("Cross reconcile warning: " + crossErr.toString());
+
+    if (matchedContestant) {
+      matchedContestant.totalVotes += count;
+    } else {
+      // If vote row could not be matched to registered contestant, record under its raw ID and name
+      if (vId) unmappedVotes[vId] = (unmappedVotes[vId] || 0) + count;
+      if (vName) unmappedVotes[vName.toLowerCase()] = (unmappedVotes[vName.toLowerCase()] || 0) + count;
+    }
+  }
+
+  // 3. Build unified voteTotals dictionary with all alias keys
+  const voteTotals = {};
+
+  for (let c = 0; c < registeredContestants.length; c++) {
+    const rc = registeredContestants[c];
+    const total = rc.totalVotes;
+
+    if (rc.id) voteTotals[rc.id] = total;
+    if (rc.number) {
+      voteTotals[rc.number] = total;
+      if (rc.numWithoutZero && !isNaN(parseInt(rc.numWithoutZero, 10))) {
+        voteTotals[rc.numWithoutZero] = total;
+      }
+    }
+    if (rc.stageName) {
+      voteTotals[rc.stageName.toLowerCase()] = total;
+      if (rc.cleanStage && rc.cleanStage !== rc.stageName.toLowerCase()) {
+        voteTotals[rc.cleanStage] = total;
+      }
+    }
+    if (rc.fullName) {
+      voteTotals[rc.fullName.toLowerCase()] = total;
+      if (rc.cleanFull && rc.cleanFull !== rc.fullName.toLowerCase()) {
+        voteTotals[rc.cleanFull] = total;
+      }
+    }
+  }
+
+  // Merge any unmapped votes as fallback
+  for (const k in unmappedVotes) {
+    if (voteTotals[k] === undefined) {
+      voteTotals[k] = unmappedVotes[k];
+    }
   }
 
   return createJsonResponse({
