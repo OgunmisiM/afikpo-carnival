@@ -64,7 +64,7 @@ const STORAGE_KEY_BLOG_POSTS = "aic_blog_posts";
 const STORAGE_KEY_CUSTOM_BLOG_POSTS = "aic_custom_blog_posts";
 const STORAGE_KEY_DELETED_BLOG_IDS = "aic_deleted_post_ids";
 
-// Default 18 Authentic Visual Gallery Items for Afikpo International Carnival 2026
+// Default 21 Authentic Visual Gallery Items for Afikpo International Carnival 2026
 const DEFAULT_GALLERY_ITEMS = [
   {
     id: "gallery-1",
@@ -163,18 +163,6 @@ const DEFAULT_GALLERY_ITEMS = [
     timestamp: 1700000008000
   },
   {
-    id: "gallery-9",
-    title: "Ndibe Beach Visitors & Shoreline",
-    category: "Nature, Rivers & Beaches",
-    mediaType: "image",
-    mediaUrl: "assets/images/Ndibe beach afikpo.webp",
-    creatorName: "AIC Media Crew",
-    date: "Dec 2026",
-    description: "Visitors and holidaymakers enjoying the gentle river breezes and golden sands at Ndibe Beach in Afikpo.",
-    status: "Published",
-    timestamp: 1700000009000
-  },
-  {
     id: "gallery-10",
     title: "Ceremonial Masquerade Pageantry",
     category: "Cultural Masquerades & Rites",
@@ -247,18 +235,6 @@ const DEFAULT_GALLERY_ITEMS = [
     timestamp: 1700000015000
   },
   {
-    id: "gallery-16",
-    title: "Waterfront Leisure at Ndibe Beach",
-    category: "Nature, Rivers & Beaches",
-    mediaType: "image",
-    mediaUrl: "assets/images/Ndibe beach afikpo 2.webp",
-    creatorName: "AIC Tourism Desk",
-    date: "Dec 2026",
-    description: "Pristine golden sands and river vistas at Ndibe Beach, a prime eco-tourism and relaxation spot during the 2026 Carnival.",
-    status: "Published",
-    timestamp: 1700000016000
-  },
-  {
     id: "gallery-17",
     title: "Youth Beach Recreation & Sports",
     category: "Community & Festival Moments",
@@ -281,6 +257,66 @@ const DEFAULT_GALLERY_ITEMS = [
     description: "Graceful and synchronized Nkwawite dance celebration performed by titled women in vibrant ceremonial regalia.",
     status: "Published",
     timestamp: 1700000018000
+  },
+  {
+    id: "gallery-19",
+    title: "Handcrafted Masquerade Mask Exhibition",
+    category: "Art & Tradition",
+    mediaType: "image",
+    mediaUrl: "assets/images/Afikpo carnival mask in display.webp",
+    creatorName: "Ehugbo Heritage Society",
+    date: "Dec 2026",
+    description: "An exquisite exhibition of handcrafted Ehugbo ceremonial masquerade masks showcasing intricate wood carving, natural pigments, and centuries-old symbolism.",
+    status: "Published",
+    timestamp: 1700000019000
+  },
+  {
+    id: "gallery-20",
+    title: "Authentic Afikpo Ceremonial Mask",
+    category: "Cultural Masquerades & Rites",
+    mediaType: "image",
+    mediaUrl: "assets/images/Afikpo carnival mask.webp",
+    creatorName: "AIC Cultural Archives",
+    date: "Dec 2026",
+    description: "Intricately carved ceremonial mask sculpted by master Ehugbo craftsmen for traditional carnival masquerade performances.",
+    status: "Published",
+    timestamp: 1700000020000
+  },
+  {
+    id: "gallery-21",
+    title: "Official AIC Embroidered Cap Showcase",
+    category: "Art & Tradition",
+    mediaType: "image",
+    mediaUrl: "assets/images/Afikpo cap 1.webp",
+    creatorName: "AIC Merchandise Board",
+    date: "Dec 2026",
+    description: "Signature Afikpo carnival cap featuring tailored Igbo cultural motifs, designed for festival attendees and cultural enthusiasts.",
+    status: "Published",
+    timestamp: 1700000021000
+  },
+  {
+    id: "gallery-22",
+    title: "Festival Cap & Cultural Fashion Display",
+    category: "Community & Festival Moments",
+    mediaType: "image",
+    mediaUrl: "assets/images/Afikpo cap displayed.webp",
+    creatorName: "AIC Merchandise Board",
+    date: "Dec 2026",
+    description: "Display of official Afikpo International Carnival embroidered caps, celebrating heritage fashion and contemporary festival wear.",
+    status: "Published",
+    timestamp: 1700000022000
+  },
+  {
+    id: "gallery-23",
+    title: "Carnival Security & Safety Partnership Briefing",
+    category: "Community & Festival Moments",
+    mediaType: "image",
+    mediaUrl: "assets/images/Afikpo partnership with security operatives.webp",
+    creatorName: "AIC Organizing Committee",
+    date: "Dec 2026",
+    description: "Strategic planning and coordination session with security operatives and community leaders to guarantee a safe, peaceful carnival experience for all visitors.",
+    status: "Published",
+    timestamp: 1700000023000
   }
 ];
 
