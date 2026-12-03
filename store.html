@@ -234,14 +234,14 @@
 
           <!-- Product Counter -->
           <div class="flex items-center gap-2 text-xs font-semibold text-gray-500 w-full md:w-auto justify-between md:justify-end">
-            <span>Showing <strong id="product-count" class="text-orange-600 font-bold">25</strong> of 25 products</span>
+            <span>Showing <strong id="product-count" class="text-orange-600 font-bold">26</strong> of 26 products</span>
           </div>
         </div>
 
         <!-- Category Pills -->
         <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-bold scrollbar-none" id="category-pills">
           <button data-category="all" class="category-pill active bg-orange-600 text-white px-4 py-2 rounded-full transition shadow-sm whitespace-nowrap cursor-pointer">
-            ✨ All Items (25)
+            ✨ All Items (26)
           </button>
           <button data-category="apparel" class="category-pill bg-gray-100 hover:bg-orange-50 text-gray-700 hover:text-orange-600 px-4 py-2 rounded-full transition whitespace-nowrap cursor-pointer">
             👕 Apparel & Outfits (3)
@@ -250,7 +250,7 @@
             🧢 Caps & Headwear (2)
           </button>
           <button data-category="masks" class="category-pill bg-gray-100 hover:bg-orange-50 text-gray-700 hover:text-orange-600 px-4 py-2 rounded-full transition whitespace-nowrap cursor-pointer">
-            🎭 Carnival Masks (5)
+            🎭 Carnival Masks (6)
           </button>
           <button data-category="fans" class="category-pill bg-gray-100 hover:bg-orange-50 text-gray-700 hover:text-orange-600 px-4 py-2 rounded-full transition whitespace-nowrap cursor-pointer">
             🪭 Hand Fans (3)
@@ -431,33 +431,89 @@
         </div>
 
         <!-- ========================================== -->
-        <!-- CATEGORY 3: CARNIVAL MASKS (5 ITEMS)       -->
+        <!-- CATEGORY 3: CARNIVAL MASKS (6 ITEMS)       -->
         <!-- ========================================== -->
 
-        <!-- Product 8: Feathered Carnival Mask -->
-        <div class="product-card bg-white rounded-3xl p-6 border border-gray-100 shadow-lg hover:shadow-2xl transition-all duration-300 group flex flex-col justify-between" data-category="masks" data-name="AIC Feathered Carnival Masquerade Mask" data-keywords="mask masquerade feather carnival costume face eye prop culture">
+        <!-- Product 8: AIC Crest Embossed Carnival Mask (Gold / Black / White Carousel) -->
+        <div class="product-card bg-white rounded-3xl p-6 border border-gray-100 shadow-lg hover:shadow-2xl transition-all duration-300 group flex flex-col justify-between" data-category="masks" data-name="AIC Crest Embossed Carnival Mask" data-keywords="mask masquerade gold black white branded embossed glitter crest carnival eye face prop culture">
           <div>
-            <div class="relative h-64 rounded-2xl overflow-hidden mb-5 bg-gray-50 border border-gray-100 flex items-center justify-center p-3">
-              <img src="assets/store/Afikpo carnival mask.webp" alt="AIC Feathered Carnival Masquerade Mask" class="w-full h-full object-contain group-hover:scale-105 transition duration-300" loading="lazy" />
-              <span class="absolute top-4 left-4 bg-rose-600 text-white font-black text-[10px] px-3 py-1 rounded-full uppercase shadow-md">Festival Favorite</span>
-              <span class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm text-gray-700 font-bold text-[10px] px-2.5 py-0.5 rounded-full border border-gray-200">Carnival Mask</span>
+            <div class="store-carousel relative h-64 rounded-2xl overflow-hidden mb-3 bg-gray-50 border border-gray-100" role="region" aria-roledescription="carousel" aria-label="AIC Crest Embossed Carnival Mask color gallery">
+              <div class="store-carousel-controls">
+                <button type="button" data-direction="previous" aria-label="Previous mask color" class="store-carousel-btn w-8 h-8 rounded-full bg-white/95 hover:bg-orange-600 text-gray-900 hover:text-white border border-gray-300 hover:border-orange-600 shadow-md flex items-center justify-center transition cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
+                  </svg>
+                </button>
+                <button type="button" data-direction="next" aria-label="Next mask color" class="store-carousel-btn w-8 h-8 rounded-full bg-white/95 hover:bg-orange-600 text-gray-900 hover:text-white border border-gray-300 hover:border-orange-600 shadow-md flex items-center justify-center transition cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+
+              <span class="pointer-events-none absolute top-3 left-3 z-10 bg-orange-600 text-white font-black text-[10px] px-3 py-1 rounded-full uppercase shadow-md">New Arrival</span>
+              <span class="pointer-events-none absolute top-3 right-3 z-10 bg-white/90 backdrop-blur-sm text-gray-700 font-bold text-[10px] px-2.5 py-0.5 rounded-full border border-gray-200">Carnival Mask</span>
+
+              <div class="store-carousel-track w-full h-full" tabindex="0" role="group" aria-label="Mask color variants">
+                <div role="group" aria-roledescription="slide" aria-label="1 of 3" data-marker-name="Gold" data-swatch="#d4af37" data-variant="Gold Edition" data-image="assets/store/Afikpo International Carnival Mask Gold.webp" class="store-carousel-slide w-full h-full flex items-center justify-center p-3">
+                  <img src="assets/store/Afikpo International Carnival Mask Gold.webp" alt="AIC Crest Embossed Carnival Mask - Gold Edition" class="w-full h-full object-contain" loading="lazy" />
+                </div>
+                <div role="group" aria-roledescription="slide" aria-label="2 of 3" data-marker-name="Black" data-swatch="#111827" data-variant="Black Edition" data-image="assets/store/Afikpo Mask Black.webp" class="store-carousel-slide w-full h-full flex items-center justify-center p-3">
+                  <img src="assets/store/Afikpo Mask Black.webp" alt="AIC Crest Embossed Carnival Mask - Black Edition" class="w-full h-full object-contain" loading="lazy" />
+                </div>
+                <div role="group" aria-roledescription="slide" aria-label="3 of 3" data-marker-name="White" data-swatch="#ffffff" data-variant="White Edition" data-image="assets/store/Afikpo Mask White.webp" class="store-carousel-slide w-full h-full flex items-center justify-center p-3">
+                  <img src="assets/store/Afikpo Mask White.webp" alt="AIC Crest Embossed Carnival Mask - White Edition" class="w-full h-full object-contain" loading="lazy" />
+                </div>
+              </div>
+
+              <p class="sr-only store-carousel-status" role="status" aria-live="polite"></p>
             </div>
-            <h3 class="text-xl font-bold text-gray-900 mb-1">AIC Feathered Carnival Mask</h3>
-            <p class="text-xs text-gray-500 mb-4">Extravagant masquerade eye mask adorned with multi-color festival plumage, glitter trim, and authentic Ankara ribbon ties.</p>
+
+            <nav class="store-carousel-markers flex items-center justify-center gap-2 mb-4" aria-label="Choose a mask color"></nav>
+
+            <h3 class="text-xl font-bold text-gray-900 mb-1">AIC Crest Embossed Carnival Mask</h3>
+            <p class="text-xs text-gray-500 mb-4">Official embossed masquerade eye mask with braided trim, glitter eye accents, and Afikpo International Carnival crest in Gold, Black, or White.</p>
             <div class="mb-4">
-              <label class="block text-[11px] font-bold text-gray-400 uppercase mb-1">Mask Style</label>
-              <select class="variant-select w-full p-2.5 rounded-xl bg-gray-50 border border-gray-200 text-xs font-semibold focus:ring-2 focus:ring-orange-600 outline-none">
-                <option value="Multicolor Feathered Edition">Multicolor Feathered Edition</option>
+              <label class="block text-[11px] font-bold text-gray-400 uppercase mb-1">Select Color Edition</label>
+              <select class="variant-select carousel-variant-select w-full p-2.5 rounded-xl bg-gray-50 border border-gray-200 text-xs font-semibold focus:ring-2 focus:ring-orange-600 outline-none">
+                <option value="Gold Edition" data-image="assets/store/Afikpo International Carnival Mask Gold.webp" selected>Gold Edition</option>
+                <option value="Black Edition" data-image="assets/store/Afikpo Mask Black.webp">Black Edition</option>
+                <option value="White Edition" data-image="assets/store/Afikpo Mask White.webp">White Edition</option>
               </select>
             </div>
           </div>
           <div class="flex items-center justify-between pt-4 border-t border-gray-100 mt-auto">
             <div>
               <span class="text-xs text-gray-400 block">Price</span>
-              <strong class="text-xl font-black text-gray-900">₦5,000</strong>
+              <strong class="text-xl font-black text-gray-900">₦2,500</strong>
             </div>
-            <button data-id="merch-mask-feather" data-name="AIC Feathered Carnival Mask" data-price="5000" data-image="assets/store/Afikpo carnival mask.webp" class="add-to-cart-btn bg-orange-600 hover:bg-orange-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition shadow-md shadow-orange-200 cursor-pointer">
+            <button data-id="merch-mask-crest" data-name="AIC Crest Embossed Carnival Mask" data-price="2500" data-image="assets/store/Afikpo International Carnival Mask Gold.webp" class="add-to-cart-btn bg-orange-600 hover:bg-orange-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition shadow-md shadow-orange-200 cursor-pointer">
               Add to Bag
+            </button>
+          </div>
+        </div>
+
+        <!-- Product 9: Feathered Carnival Mask -->
+        <div class="product-card bg-white rounded-3xl p-6 border border-gray-100 shadow-md hover:shadow-xl transition-all duration-300 group flex flex-col justify-between opacity-80" data-category="masks" data-name="AIC Feathered Carnival Masquerade Mask" data-keywords="mask masquerade feather carnival costume face eye prop culture unavailable not available out of stock">
+          <div>
+            <div class="relative h-64 rounded-2xl overflow-hidden mb-5 bg-gray-50 border border-gray-100 flex items-center justify-center p-3">
+              <img src="assets/store/Afikpo carnival mask.webp" alt="AIC Feathered Carnival Masquerade Mask" class="w-full h-full object-contain grayscale-[20%]" loading="lazy" />
+              <span class="absolute top-4 left-4 bg-gray-700 text-white font-black text-[10px] px-3 py-1 rounded-full uppercase shadow-md">Not Available</span>
+              <span class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm text-gray-500 font-bold text-[10px] px-2.5 py-0.5 rounded-full border border-gray-200">Out of Stock</span>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900 mb-1">AIC Feathered Carnival Mask</h3>
+            <p class="text-xs text-gray-500 mb-4">Extravagant masquerade eye mask adorned with multi-color festival plumage, glitter trim, and authentic Ankara ribbon ties.</p>
+            <div class="mb-4">
+              <span class="inline-block text-[11px] font-bold text-rose-500 bg-rose-50 px-2.5 py-1 rounded-lg">Temporarily Out of Stock</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-4 border-t border-gray-100 mt-auto">
+            <div>
+              <span class="text-xs text-gray-400 block">Status</span>
+              <strong class="text-sm font-bold text-gray-500">Not Available</strong>
+            </div>
+            <button disabled class="bg-gray-100 text-gray-400 font-bold px-5 py-2.5 rounded-xl text-xs cursor-not-allowed">
+              Not Available
             </button>
           </div>
         </div>

@@ -1645,9 +1645,320 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+function setupStoreCarousels() {
+  const carousels = document.querySelectorAll(".store-carousel");
+  if (!carousels.length) return;
+
+  const prefersReducedMotion = () =>
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const supportsSiblingCount =
+    typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("order: sibling-count()");
+
+  carousels.forEach(carousel => {
+    const card = carousel.closest(".product-card");
+    const track = carousel.querySelector(".store-carousel-track");
+    const prevBtn = carousel.querySelector('[data-direction="previous"]');
+    const nextBtn = carousel.querySelector('[data-direction="next"]');
+    const statusEl = carousel.querySelector(".store-carousel-status");
+    const markersNav = card ? card.querySelector(".store-carousel-markers") : carousel.parentElement.querySelector(".store-carousel-markers");
+    const variantSelect = card ? card.querySelector("select.carousel-variant-select") : null;
+    const addBtn = card ? card.querySelector(".add-to-cart-btn") : null;
+
+    if (!track) return;
+    const domSlides = Array.from(track.querySelectorAll(".store-carousel-slide"));
+    if (domSlides.length === 0) return;
+
+    if (!supportsSiblingCount) {
+      track.style.setProperty("--children-count", String(domSlides.length));
+    }
+
+    // Build marker buttons
+    const markerButtons = [];
+    if (markersNav) {
+      markersNav.innerHTML = "";
+      domSlides.forEach((slide, idx) => {
+        const label = slide.getAttribute("data-marker-name") || `Option ${idx + 1}`;
+        const swatch = slide.getAttribute("data-swatch");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "store-carousel-marker inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-gray-200 bg-white hover:bg-orange-50 text-[11px] font-bold text-gray-700 cursor-pointer";
+        btn.setAttribute("aria-label", `${label} Edition (${idx + 1} of ${domSlides.length})`);
+        if (idx === 0) btn.setAttribute("aria-current", "true");
+
+        if (swatch) {
+          const swatchDot = document.createElement("span");
+          swatchDot.className = "w-2.5 h-2.5 rounded-full border border-gray-300 flex-shrink-0";
+          swatchDot.style.backgroundColor = swatch;
+          swatchDot.setAttribute("aria-hidden", "true");
+          btn.appendChild(swatchDot);
+        }
+
+        const textSpan = document.createElement("span");
+        textSpan.textContent = label;
+        btn.appendChild(textSpan);
+
+        btn.addEventListener("click", () => {
+          hasUserInteracted = true;
+          goToDomSlide(idx);
+        });
+        markersNav.appendChild(btn);
+        markerButtons.push(btn);
+      });
+    }
+
+    let pendingTargetDomIndex = null;
+    let lastRequestedFromScrollLeft = null;
+    let currentMarkerDomIndex = 0;
+    let lastAnnouncedDomIndex = 0;
+    let hasUserInteracted = false;
+    let inMarkerTrip = false;
+    let queuedDirection = null;
+    let rafPending = false;
+    let scrollFallbackTimer = null;
+
+    const getVisualSlides = () =>
+      domSlides.slice().sort((a, b) => a.offsetLeft - b.offsetLeft);
+
+    const getSlideScrollDelta = (slideEl) => {
+      const trackCenter = track.scrollLeft + track.clientWidth / 2;
+      const slideCenter = slideEl.offsetLeft + slideEl.offsetWidth / 2;
+      return slideCenter - trackCenter;
+    };
+
+    const getNearestSlide = () => {
+      const visualSlides = getVisualSlides();
+      let bestSlide = visualSlides[0];
+      let bestDist = Infinity;
+      for (const slide of visualSlides) {
+        const dist = Math.abs(getSlideScrollDelta(slide));
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestSlide = slide;
+        }
+      }
+      return {
+        slide: bestSlide,
+        domIndex: domSlides.indexOf(bestSlide),
+        visualSlides,
+        visualIndex: visualSlides.indexOf(bestSlide)
+      };
+    };
+
+    const syncCardUI = (domIndex) => {
+      if (domIndex < 0 || domIndex >= domSlides.length) return;
+      const slide = domSlides[domIndex];
+
+      if (domIndex !== currentMarkerDomIndex || !markerButtons.some(b => b.getAttribute("aria-current") === "true")) {
+        currentMarkerDomIndex = domIndex;
+        markerButtons.forEach((btn, idx) => {
+          if (idx === domIndex) {
+            btn.setAttribute("aria-current", "true");
+          } else {
+            btn.removeAttribute("aria-current");
+          }
+        });
+      }
+
+      if (variantSelect && variantSelect.selectedIndex !== domIndex) {
+        variantSelect.selectedIndex = domIndex;
+      }
+
+      if (addBtn) {
+        const img = slide.getAttribute("data-image");
+        if (img) addBtn.setAttribute("data-image", img);
+      }
+    };
+
+    const applyTrackOrderCompensated = (newCurrentValue, anchorSlide, { lockOverflow = true } = {}) => {
+      const prevSnap = track.style.scrollSnapType;
+      const prevBehavior = track.style.scrollBehavior;
+      const beforeLeft = anchorSlide.offsetLeft;
+
+      track.style.scrollSnapType = "none";
+      track.style.scrollBehavior = "auto";
+      if (lockOverflow) {
+        track.style.overflowX = "hidden";
+      }
+
+      if (newCurrentValue === "initial") {
+        track.style.setProperty("--current", "initial");
+      } else {
+        track.style.setProperty("--current", String(newCurrentValue));
+      }
+
+      const afterLeft = anchorSlide.offsetLeft;
+      const diff = afterLeft - beforeLeft;
+      if (diff !== 0) {
+        track.scrollLeft += diff;
+      }
+
+      track.style.scrollSnapType = prevSnap;
+      track.style.scrollBehavior = prevBehavior;
+
+      if (lockOverflow) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            track.style.overflowX = "";
+          });
+        });
+      }
+    };
+
+    const scrollToSlide = (targetSlide, targetDomIndex) => {
+      const delta = getSlideScrollDelta(targetSlide);
+      pendingTargetDomIndex = targetDomIndex;
+      lastRequestedFromScrollLeft = Math.round(track.scrollLeft);
+      syncCardUI(targetDomIndex);
+
+      if (Math.abs(delta) < 1) {
+        pendingTargetDomIndex = null;
+        lastRequestedFromScrollLeft = null;
+        handleSettled();
+        return;
+      }
+
+      track.scrollBy({
+        left: delta,
+        behavior: prefersReducedMotion() ? "auto" : "smooth"
+      });
+    };
+
+    const goToDomSlide = (targetDomIndex) => {
+      const { slide: anchorSlide, domIndex: currentDomIndex } = getNearestSlide();
+      if (targetDomIndex === currentDomIndex && pendingTargetDomIndex === null) {
+        syncCardUI(targetDomIndex);
+        return;
+      }
+
+      if (domSlides.length >= 3) {
+        inMarkerTrip = true;
+        applyTrackOrderCompensated("initial", anchorSlide, { lockOverflow: false });
+      }
+      scrollToSlide(domSlides[targetDomIndex], targetDomIndex);
+    };
+
+    const stepDirection = (direction) => {
+      hasUserInteracted = true;
+      const visualSlides = getVisualSlides();
+      const baseDomIndex = pendingTargetDomIndex !== null ? pendingTargetDomIndex : getNearestSlide().domIndex;
+      const baseVisualIndex = visualSlides.indexOf(domSlides[baseDomIndex]);
+      const deltaStep = direction === "next" ? 1 : -1;
+      const nextVisualIndex = baseVisualIndex + deltaStep;
+
+      if (nextVisualIndex < 0 || nextVisualIndex >= visualSlides.length) {
+        if (inMarkerTrip) {
+          queuedDirection = direction;
+          return;
+        }
+        const wrappedDomIndex = (baseDomIndex + deltaStep + domSlides.length) % domSlides.length;
+        scrollToSlide(domSlides[wrappedDomIndex], wrappedDomIndex);
+        return;
+      }
+
+      const targetSlide = visualSlides[nextVisualIndex];
+      const targetDomIndex = domSlides.indexOf(targetSlide);
+      scrollToSlide(targetSlide, targetDomIndex);
+    };
+
+    const handleSettled = () => {
+      const roundedLeft = Math.round(track.scrollLeft);
+      if (
+        pendingTargetDomIndex !== null &&
+        lastRequestedFromScrollLeft !== null &&
+        roundedLeft === lastRequestedFromScrollLeft &&
+        Math.abs(getSlideScrollDelta(domSlides[pendingTargetDomIndex])) > 2
+      ) {
+        return;
+      }
+
+      const { slide: settledSlide, domIndex: settledDomIndex } = getNearestSlide();
+      pendingTargetDomIndex = null;
+      lastRequestedFromScrollLeft = null;
+
+      syncCardUI(settledDomIndex);
+
+      const wasMarkerTrip = inMarkerTrip;
+      inMarkerTrip = false;
+
+      if (domSlides.length >= 3) {
+        const currentProp = track.style.getPropertyValue("--current").trim();
+        if (currentProp !== String(settledDomIndex)) {
+          applyTrackOrderCompensated(settledDomIndex, settledSlide, {
+            lockOverflow: !(wasMarkerTrip && queuedDirection)
+          });
+        }
+      }
+
+      if (hasUserInteracted && settledDomIndex !== lastAnnouncedDomIndex) {
+        lastAnnouncedDomIndex = settledDomIndex;
+        if (statusEl) {
+          const markerLabel = settledSlide.getAttribute("data-marker-name") || `Option ${settledDomIndex + 1}`;
+          statusEl.textContent = `Slide ${settledDomIndex + 1} of ${domSlides.length}: ${markerLabel}`;
+        }
+      }
+
+      if (queuedDirection) {
+        const dir = queuedDirection;
+        queuedDirection = null;
+        stepDirection(dir);
+      }
+    };
+
+    if (prevBtn) {
+      prevBtn.addEventListener("click", () => stepDirection("previous"));
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener("click", () => stepDirection("next"));
+    }
+
+    if (variantSelect) {
+      variantSelect.addEventListener("change", () => {
+        hasUserInteracted = true;
+        goToDomSlide(variantSelect.selectedIndex);
+      });
+    }
+
+    const supportsScrollEnd = "onscrollend" in window;
+
+    track.addEventListener("scroll", () => {
+      if (pendingTargetDomIndex === null) {
+        if (!rafPending) {
+          rafPending = true;
+          requestAnimationFrame(() => {
+            rafPending = false;
+            if (pendingTargetDomIndex === null) {
+              syncCardUI(getNearestSlide().domIndex);
+            }
+          });
+        }
+      }
+
+      if (!supportsScrollEnd) {
+        clearTimeout(scrollFallbackTimer);
+        scrollFallbackTimer = setTimeout(handleSettled, 120);
+      }
+    }, { passive: true });
+
+    track.addEventListener("pointerdown", () => { hasUserInteracted = true; }, { passive: true });
+    track.addEventListener("keydown", () => { hasUserInteracted = true; });
+
+    if (supportsScrollEnd) {
+      track.addEventListener("scrollend", handleSettled);
+    }
+
+    // Initial silent setup: park last slide before first for 3+ slides
+    syncCardUI(0);
+    if (domSlides.length >= 3) {
+      applyTrackOrderCompensated(0, domSlides[0], { lockOverflow: false });
+    }
+  });
+}
+
 function setupMerchandiseStore() {
   updateCartUI();
   updatePendingOrdersBadges();
+  setupStoreCarousels();
 
   // Attach quick-add buttons
   document.querySelectorAll(".add-to-cart-btn").forEach(btn => {
